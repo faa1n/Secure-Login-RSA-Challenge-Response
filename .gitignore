@@ -1,0 +1,10 @@
+# Created when the app runs - never commit keys or the user database
+client_keys/
+server_data/
+*.pem
+*.db
+
+# Python / macOS
+__pycache__/
+*.pyc
+.DS_Store
