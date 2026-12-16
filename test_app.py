@@ -50,6 +50,9 @@ def main():
     root.withdraw()
     work = tempfile.mkdtemp(prefix="rsa_login_tests_")
     clock = FakeClock()
+    # the Yes/No dialog never opens during tests: "No" keeps an existing key
+    dialog = mock.patch.object(app.messagebox, "askyesno", return_value=False)
+    dialog.start()
     try:
         gui = app.SecureLoginApp(root, base_dir=work, clock=clock)
         server = gui.server
@@ -190,6 +193,7 @@ def main():
         except Exception:
             pass
         shutil.rmtree(work, ignore_errors=True)
+        dialog.stop()
         root.destroy()
 
     print(f"Result: {sum(RESULTS)}/{len(RESULTS)} tests passed")
