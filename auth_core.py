@@ -25,7 +25,7 @@ RSA_KEY_SIZE = 2048
 NONCE_BYTES = 32                 # 256-bit random challenge
 CHALLENGE_TTL_SECONDS = 60       # a challenge is only valid for one minute
 MIN_PASSWORD_LENGTH = 8
-USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_]{3,20}$")
+USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_]{3,20}\Z")
 PROTOCOL_LABEL = b"RSA-CHALLENGE-LOGIN-v1"
 
 # RSA-PSS with SHA-256: the recommended (randomised) RSA signature scheme

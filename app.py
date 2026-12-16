@@ -114,7 +114,7 @@ class SecureLoginApp:
     # ------------------------------------------------------------ actions
 
     def register(self):
-        username = self.username_var.get().strip()
+        username = self.username_var.get().strip().lower()
         password = self.password_var.get()
         self.password_var.set("")                      # never keep the password on screen
         try:
@@ -150,7 +150,7 @@ class SecureLoginApp:
             self.set_status("error", f"Registration failed: {type(e).__name__}")
 
     def login(self):
-        username = self.username_var.get().strip()
+        username = self.username_var.get().strip().lower()
         password = self.password_var.get()
         self.password_var.set("")
         try:
@@ -195,7 +195,7 @@ class SecureLoginApp:
         self._show_result(username, self.server.verify_response(username, challenge_id, signature))
 
     def forged_login(self):
-        username = self.username_var.get().strip()
+        username = self.username_var.get().strip().lower()
         try:
             core.validate_username(username)
         except core.AuthError as e:
