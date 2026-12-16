@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import tempfile
 import warnings
+from contextlib import closing
 import tkinter as tk
 from unittest import mock
 
@@ -45,6 +46,17 @@ def fill(gui, username, password=PASSWORD):
     gui.password_var.set(password)
 
 
+def read_file(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def read_db(path, action):
+    """Open the server database, run one action on it and close it again."""
+    with closing(sqlite3.connect(path)) as db:
+        return action(db)
+
+
 def main():
     root = tk.Tk()
     root.withdraw()
@@ -56,14 +68,17 @@ def main():
     try:
         gui = app.SecureLoginApp(root, base_dir=work, clock=clock)
         server = gui.server
+        db_path = os.path.join(work, "server_data", "users.db")
+        statuses = []                          # every status message shown, checked in TC-15
+        show_status = gui.set_status
+        gui.set_status = lambda kind, text: (statuses.append(text), show_status(kind, text))
 
         # TC-01 normal: registration
         fill(gui, "alice")
         gui.register()
         key_file = gui.key_path("alice")
-        pem = open(key_file, "rb").read() if os.path.exists(key_file) else b""
-        db_text = str(sqlite3.connect(os.path.join(work, "server_data", "users.db"))
-                      .execute("SELECT * FROM users").fetchall())
+        pem = read_file(key_file) if os.path.exists(key_file) else b""
+        db_text = str(read_db(db_path, lambda db: db.execute("SELECT * FROM users").fetchall()))
         ok = (gui.last_status[0] == "ok" and b"ENCRYPTED PRIVATE KEY" in pem
               and "PUBLIC KEY" in db_text and "PRIVATE" not in db_text)
         record("TC-01", "Register a new user",
@@ -100,7 +115,7 @@ def main():
                gui.last_status[1], gui.last_status[0] == "error" and "replay" in gui.last_status[1])
 
         # TC-06 expired challenge (clock moved past the 60 s limit)
-        private_key = core.load_private_key(open(key_file, "rb").read(), PASSWORD)
+        private_key = core.load_private_key(read_file(key_file), PASSWORD)
         cid, nonce = server.issue_challenge("alice")
         sig = core.sign_challenge(private_key,
                                   core.build_signed_message(server.server_id, "alice", cid, nonce))
@@ -148,12 +163,12 @@ def main():
                gui.last_status[0] == "error" and not os.path.exists(gui.key_path("bob")))
 
         # TC-11 duplicate registration must not replace alice's key
-        before = open(key_file, "rb").read()
+        before = read_file(key_file)
         fill(gui, "alice")
         gui.register()
         record("TC-11", "Register an existing username again", "Rejected, original key kept",
                gui.last_status[1],
-               gui.last_status[0] == "error" and open(key_file, "rb").read() == before)
+               gui.last_status[0] == "error" and read_file(key_file) == before)
 
         # TC-12 missing key: user without a private key on this device
         fill(gui, "charlie")
@@ -180,13 +195,13 @@ def main():
                len(nonces) == 1000 and all(len(n) == 32 for n in nonces))
 
         # TC-15 secrets never shown: log, status and database contain no secret
-        shown = gui.log_text() + gui.last_status[1]
-        db_dump = "\n".join(sqlite3.connect(os.path.join(work, "server_data", "users.db"))
-                            .iterdump())
+        log = gui.log_text()
+        shown = log + "\n".join(statuses)
+        db_dump = read_db(db_path, lambda db: "\n".join(db.iterdump()))
         leaks = [s for s in (PASSWORD, "PRIVATE KEY") if s in shown or s in db_dump]
         record("TC-15", "No password or private key on screen or on the server",
                "No secret in the protocol log, status text or database",
-               f"log lines checked={shown.count(chr(10))}, leaks found={leaks}", not leaks)
+               f"log lines checked={log.count(chr(10))}, leaks found={leaks}", not leaks)
     finally:
         try:
             gui.server.close()
@@ -197,7 +212,8 @@ def main():
         root.destroy()
 
     print(f"Result: {sum(RESULTS)}/{len(RESULTS)} tests passed")
+    return all(RESULTS)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(0 if main() else 1)

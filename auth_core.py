@@ -48,7 +48,7 @@ def validate_username(username):
 
 
 def validate_new_password(password):
-    if not password or len(password) < MIN_PASSWORD_LENGTH:
+    if not password or len(password.strip()) < MIN_PASSWORD_LENGTH:
         raise AuthError(f"The key password must have at least {MIN_PASSWORD_LENGTH} characters.")
     return password
 
@@ -191,7 +191,7 @@ class AuthServer:
         # single use: burn the challenge before any other check
         self.db.execute("UPDATE challenges SET used = 1 WHERE challenge_id = ?", (challenge_id,))
         self.db.commit()
-        if self.clock() - issued_at > self.ttl:
+        if not 0 <= self.clock() - issued_at <= self.ttl:
             return self._finish(username, False, "The challenge has expired. Please try again.")
         user = self.db.execute("SELECT public_key FROM users WHERE username = ?",
                                (username,)).fetchone()

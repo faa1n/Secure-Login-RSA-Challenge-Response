@@ -132,11 +132,11 @@ class SecureLoginApp:
 
             private_key, public_key = core.generate_key_pair()
             public_pem = core.public_key_to_pem(public_key)
-            fingerprint = self.server.register(username, public_pem)
-
             fd = os.open(self.key_path(username), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "wb") as f:
                 f.write(core.private_key_to_pem(private_key, password))
+            os.chmod(self.key_path(username), 0o600)      # also for a replaced key file
+            fingerprint = self.server.register(username, public_pem)
 
             self.log("CLIENT", f"RSA-2048 key pair created for '{username}'.")
             self.log("CLIENT", f"Private key saved encrypted (PKCS#8): "
