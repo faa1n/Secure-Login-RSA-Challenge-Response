@@ -1,0 +1,77 @@
+% figure 2 -- Registration and login protocol (UML-style sequence diagram).
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=2.2mm,width=1.6mm]},
+  actor/.style={draw, line width=0.6pt, minimum width=3.9cm,
+                minimum height=0.8cm, align=center},
+  life/.style={densely dashed, line width=0.45pt},
+  note/.style={draw, fill=white, line width=0.45pt, text width=#1,
+               align=center, inner xsep=4pt, inner ysep=3.5pt},
+  note/.default=6.5cm,
+  call/.style={->, line width=0.55pt},
+  reply/.style={->, line width=0.55pt, dashed},
+  lbl/.style={above, inner sep=2.5pt},
+  frame/.style={line width=0.5pt},
+  framelabel/.style={draw, fill=white, line width=0.5pt, anchor=north west,
+                     chamfered rectangle, chamfered rectangle corners=south east,
+                     chamfered rectangle xsep=3pt, inner xsep=5pt, inner ysep=3pt,
+                     font=\footnotesize\bfseries}
+]
+\def\xc{0}      % client lifeline
+\def\xs{8.7}    % server lifeline
+\def\xl{-3.55}  % frame left
+\def\xr{12.25}  % frame right
+
+% ---------------------------------------------------------------- lifelines
+\node[actor] (C) at (\xc,0)  {\textbf{Client} (\texttt{app.py})};
+\node[actor] (S) at (\xs,0)  {\textbf{Server} (\texttt{AuthServer})};
+\draw[life] (C.south) -- (\xc,-13.65);
+\draw[life] (S.south) -- (\xs,-13.65);
+
+% ---------------------------------------------------------------- frames
+\draw[frame] (\xl,-0.9) rectangle (\xr,-4.72);
+\node[framelabel] at (\xl,-0.9) {Registration};
+
+\draw[frame] (\xl,-5.05) rectangle (\xr,-13.4);
+\node[framelabel] at (\xl,-5.05) {Login};
+
+% ---------------------------------------------------------------- registration
+\node[note] at (\xc,-2.05)
+  {generate RSA-2048 key pair\\
+   save private key encrypted with password};
+
+\draw[call] (\xc,-3.08) -- node[lbl]
+  {\texttt{register(username, public key PEM)}} (\xs,-3.08);
+
+\node[note] at (\xs,-3.92)
+  {validate username, RSA $\geq$ 2048 bits\\
+   store public key + SHA-256 fingerprint};
+
+% ---------------------------------------------------------------- login
+\draw[call] (\xc,-6.05) -- node[lbl]
+  {\texttt{issue\_challenge(username)}} (\xs,-6.05);
+
+\node[note] at (\xs,-6.95)
+  {\texttt{nonce = os.urandom(32)}, \texttt{challenge\_id}\\
+   store: \texttt{issued\_at}, \texttt{used = 0}};
+
+\draw[reply] (\xs,-7.95) -- node[lbl]
+  {\texttt{challenge\_id, nonce}} (\xc,-7.95);
+
+\node[note] at (\xc,-9.2)
+  {unlock private key with password (local only)\\[1pt]
+   $m$ = label\;|\;server\;|\;user\;|\;\texttt{challenge\_id}\;|\;nonce\\[1pt]
+   signature = RSA-PSS-Sign(SHA-256($m$))};
+
+\draw[call] (\xc,-10.6) -- node[lbl]
+  {\texttt{verify\_response(username, challenge\_id, signature)}} (\xs,-10.6);
+
+\node[note] at (\xs,-11.65)
+  {unknown / used challenge $\rightarrow$ DENY (replay)\\[1pt]
+   mark used; older than 60\,s $\rightarrow$ DENY\\[1pt]
+   RSA-PSS-Verify with stored public key};
+
+\draw[reply] (\xs,-12.95) -- node[lbl]
+  {ACCESS GRANTED \ or \ ACCESS DENIED} (\xc,-12.95);
+
+\end{tikzpicture}

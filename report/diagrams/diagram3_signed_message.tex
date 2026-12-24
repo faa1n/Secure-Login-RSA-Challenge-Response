@@ -1,0 +1,58 @@
+% Diagram 3 -- Bytes signed by the client, and how the signature is produced.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=2.2mm,width=1.6mm]},
+  field/.style={draw, line width=0.6pt, minimum height=0.9cm,
+                text height=1.6ex, text depth=0.45ex,
+                font=\footnotesize\ttfamily, inner xsep=5pt},
+  sep/.style={field, minimum width=0.42cm, inner xsep=0pt},
+  desc/.style={font=\scriptsize\itshape, inner sep=1pt},
+  proc/.style={draw, line width=0.6pt, align=center, minimum height=1.1cm,
+               minimum width=2.7cm, inner xsep=6pt},
+  flow/.style={->, line width=0.55pt}
+]
+
+% ---------------------------------------------------------------- message fields
+\node[field]                                     (f1) {RSA-CHALLENGE-LOGIN-v1};
+\node[sep,   right=-0.6pt of f1]                 (s1) {|};
+\node[field, right=-0.6pt of s1, minimum width=1.95cm] (f2) {server\_id};
+\node[sep,   right=-0.6pt of f2]                 (s2) {|};
+\node[field, right=-0.6pt of s2, minimum width=1.95cm] (f3) {username};
+\node[sep,   right=-0.6pt of f3]                 (s3) {|};
+\node[field, right=-0.6pt of s3, minimum width=2.75cm] (f4) {challenge\_id};
+\node[sep,   right=-0.6pt of f4]                 (s4) {|};
+\node[field, right=-0.6pt of s4, minimum width=2.3cm]  (f5) {nonce};
+
+\node[desc, below=4pt of f1] {protocol label};
+\node[desc, below=4pt of f2] {which server};
+\node[desc, below=4pt of f3] {who logs in};
+\node[desc, below=4pt of f4] {16 random bytes (hex)};
+\node[desc, below=4pt of f5] {32 random bytes};
+
+% brace: the whole message m
+\draw[decorate, decoration={brace, mirror, amplitude=5pt}, line width=0.5pt]
+  ([yshift=-0.62cm]f1.south west) -- ([yshift=-0.62cm]f5.south east)
+  coordinate[midway, yshift=-6pt] (mtip);
+\node[below=0pt of mtip, align=center] (mlabel)
+  {Message to be signed \;(fields separated by \texttt{|})};
+
+% ---------------------------------------------------------------- signing pipeline
+\node[proc, below=1.55cm of mlabel, xshift=-3.9cm] (hash)
+  {SHA-256\\[1pt] hash};
+\node[proc, right=1.4cm of hash] (sign)
+  {RSA-PSS signature\\[1pt] (private key)};
+\node[draw, line width=1.1pt, align=center, minimum height=1.1cm,
+      minimum width=2.4cm, inner xsep=7pt, right=1.4cm of sign] (sig)
+  {\textbf{256-byte}\\[1pt] \textbf{Signature}};
+
+\begin{scope}[on background layer]
+  \node[draw, dashed, line width=0.5pt, inner xsep=10pt, inner ysep=8pt,
+        yshift=4pt, fit=(hash)(sign), label={[anchor=south east,
+        font=\scriptsize\itshape, inner sep=2pt]north east:RSA-PSS signature scheme}] (pss) {};
+\end{scope}
+
+\draw[flow] (mlabel.south) -- ++(0,-0.45) -| (hash.north);
+\draw[flow] (hash) -- (sign);
+\draw[flow] (sign) -- (sig);
+
+\end{tikzpicture}

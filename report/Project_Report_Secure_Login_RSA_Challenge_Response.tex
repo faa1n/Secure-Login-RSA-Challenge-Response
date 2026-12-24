@@ -1,0 +1,819 @@
+% Secure Login with RSA Challenge-Response -- Final Project Report
+% Build:  latexmk -pdf Project_Report_Secure_Login_RSA_Challenge_Response.tex
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------ packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% "…" without the extra space LaTeX normally adds after it (e.g. "…duplicate")
+\DeclareUnicodeCharacter{2026}{\textellipsis\unkern}
+\usepackage{newtxtext,newtxmath}
+\usepackage[varqu,varl,scaled=0.95]{zi4}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array,booktabs,tabularx,xltabular}
+\usepackage{enumitem}
+\usepackage[nobottomtitles*]{titlesec}
+\usepackage{needspace}
+\usepackage{fancyhdr}
+\usepackage{framed}
+\usepackage{pifont}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.multipart,shapes.geometric,shapes.misc,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+
+\hypersetup{
+  pdftitle={Secure Login with RSA Challenge-Response},
+  pdfsubject={Software Security Cryptography - Final Project Report}
+}
+
+\graphicspath{{figures/}{../screenshots/}}
+\linespread{1.08}
+\widowpenalty=10000
+\clubpenalty=10000
+
+% ------------------------------------------------------------------ headings
+% headings are the only coloured text (navy, as in the original report)
+\definecolor{headingblue}{HTML}{1F3A5F}
+\titleformat{\section}{\color{headingblue}\Large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\color{headingblue}\large\bfseries}{\thesubsection}{0.6em}{}
+\renewcommand{\bottomtitlespace}{0.14\textheight}
+\titlespacing*{\section}{0pt}{20pt}{8pt}
+\titlespacing*{\subsection}{0pt}{14pt}{6pt}
+
+% ------------------------------------------------------------------ header / footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% ------------------------------------------------------------------ tables
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{5pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\hr}{\specialrule{0.3pt}{1.5pt}{1.5pt}}
+\newcommand{\tick}{\ding{52}}
+
+% ------------------------------------------------------------------ lists
+\setlist{itemsep=3pt,topsep=4pt}
+
+% ------------------------------------------------------------------ figure captions
+% The caption labels are typed exactly as they appear in the report text.
+\newcommand{\figcaption}[1]{%
+  \par\vspace{4pt}%
+  \begin{minipage}{0.92\textwidth}\centering\small #1\end{minipage}\par}
+
+% ------------------------------------------------------------------ code listings
+\definecolor{codegreen}{rgb}{0.0,0.42,0.0}
+
+\lstdefinestyle{snippet}{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible, keepspaces=true,
+  showstringspaces=false, upquote=true,
+  frame=tb, framerule=0.4pt, framesep=5pt,
+  xleftmargin=0pt, xrightmargin=0pt,
+  aboveskip=4pt, belowskip=6pt,
+  breaklines=true, breakatwhitespace=false
+}
+
+\lstdefinestyle{source}{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle={}, identifierstyle={}, stringstyle={},
+  commentstyle=\color{codegreen},
+  deletestring=[s]{"""}{"""},
+  morecomment=[s]{"""}{"""},
+  numbers=left, numberstyle=\tiny, numbersep=8pt,
+  columns=fullflexible, keepspaces=true,
+  showstringspaces=false, upquote=true,
+  xleftmargin=2em, framexleftmargin=2em,
+  extendedchars=true,
+  literate={•}{{\textbullet}}1,
+  breaklines=true
+}
+
+\lstnewenvironment{snippet}
+  {\endgraf\vspace{2pt}\noindent\minipage{\linewidth}\lstset{style=snippet}}
+  {\endminipage\endgraf\vspace{6pt}}
+
+% Same as "source", but a triple-quoted string is not treated as a comment
+% (used for the SQL schema in auth_core.py, lines 125-142).
+\lstdefinestyle{sourcesql}{style=source, deletecomment=[s]{"""}{"""}}
+
+\begin{document}
+
+% ======================================================================
+%                               TITLE PAGE
+% ======================================================================
+\begin{titlepage}
+\centering
+\vspace*{-0.6cm}
+\includegraphics[width=6cm]{hku_logo.png}\par
+\vspace{0.7cm}
+{\small SOFTWARE SECURITY CRYPTOGRAPHY \textperiodcentered{} FINAL PROJECT REPORT\par}
+\vspace{0.6cm}
+\rule{\textwidth}{1.2pt}\par
+\vspace{0.5cm}
+{\color{headingblue}\LARGE\bfseries Secure Login with RSA Challenge-Response\par}
+\vspace{0.4cm}
+{\large\bfseries (RSA-2048 · RSA-PSS · SHA-256)\par}
+\vspace{0.5cm}
+\rule{\textwidth}{0.4pt}\par
+\vspace{0.6cm}
+Approved title No. 25 – Secure Login with RSA Challenge Response\par
+\vspace{0.15cm}
+Topic: Public Key and Hashing\par
+
+\vspace{0.9cm}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}P{4.2cm}L@{}}
+\toprule
+\textbf{Item} & \textbf{Details} \\
+\midrule
+Course & Software Security Cryptography \\ \hr
+Lecturer & \textbf{Aisyah BINTI MAT JASIN} \\ \hr
+Language / libraries & Python 3 · \texttt{cryptography} · \texttt{tkinter} · \texttt{sqlite3} \\ \hr
+Submission date & \textbf{24 / 11 / 2026} \\
+\bottomrule
+\end{tabularx}
+}
+
+\vspace{0.8cm}
+
+{\color{headingblue}\large\bfseries Group Members\par}
+\vspace{0.4cm}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}C{0.6cm}P{5.2cm}P{2.8cm}L@{}}
+\toprule
+\textbf{\#} & \textbf{Name} & \textbf{Student ID} & \textbf{Role} \\
+\midrule
+1 & \textbf{Nourullah Almohamad} & \textbf{221504921} & Core Cryptographer \\ \hr
+2 & \textbf{Abdurrahman Nahseni} & \textbf{221504822} & Security Architect \\ \hr
+3 & \textbf{Osama Almousa} & \textbf{221504810} & UI/UX Developer \\ \hr
+4 & \textbf{Vael Aşkar} & \textbf{221504825} & QA \& Documentation Lead \\
+\bottomrule
+\end{tabularx}
+}
+
+\vfill
+\end{titlepage}
+
+% ======================================================================
+%                               CONTENTS
+% ======================================================================
+\pdfbookmark[1]{Contents}{contents}
+\section*{Contents}
+
+\begin{tabular}{@{}p{1.0cm}l@{}}
+1  & Background and target audience \\
+2. & Aims and scope \\
+3. & Security and algorithm selection \\
+4. & Design \\
+5. & Development \\
+6. & Secure development \\
+7. & User manual \\
+8. & Testing and results \\
+9. & Screen shots (example) \\
+10. & Limitations and further work \\
+11. & Project and contribution \\
+12. & Artificial Intelligence tools \\
+13. & References \\[6pt]
+\multicolumn{2}{@{}l}{Appendices:} \\
+ & Appendix A – Key and application code (auth\_core.py and app.py) \\
+ & Appendix B – Requirements list \\
+\end{tabular}
+
+\clearpage
+
+% ======================================================================
+%                          1. PROBLEM USERS
+% ======================================================================
+\section{Problem Users}
+
+Many small scale systems authenticate users by sending the user’s password to a server and comparing it to an existing password hash. There are three main problems with this. First, in transit, a password can be obtained through methods such as a phishing web page, key-logger and/or packet-sniffing. Then, the passwords can be re-used. Next, the server needs to store the password hash meaning that if the servers’ database is compromised then these can also be targeted off-line. Also, as the same password is always sent, previously obtained authentication information can easily be re-sent.
+
+Public key cryptography provides a different mechanism. Each user has their own private key which remains on their computer. A corresponding public key is held by the server. To authenticate, the server transmits a new random number – termed a ‘challenge’ or ‘nonce’. The user can then authenticate themselves by digitally signing this number and demonstrating that they have access to their private key. The server validates this using the public key. Neither sensitive data is sent nor stored and as each challenge is unique, the digital signature cannot be re-used. This principle is also applied in SSH public key authentication, TLS client certificates, smart cards and FIDO2/passkeys [5].
+
+Within this project, a desktop-scale version of the above authentication method is developed in Python. This comprises both a client component to generate and securely store a key-pair and respond to challenges and a mock server component to generate and validate unique challenges and RSA digital signatures.
+
+\setlength{\FrameRule}{0.4pt}
+\setlength{\FrameSep}{8pt}
+\begin{framed}
+\noindent\textbf{Who would benefit? Students and/or small bodies wishing to both learn from and display knowledge of ‘passwordless’ access to either a local application and/or small in-house system (for instance, a laboratory environment, within which individuals have their own key-pair). The prototype can be used on a single machine and does not require network or external service account access.}
+\end{framed}
+
+% ======================================================================
+%                          2. REQUIREMENTS
+% ======================================================================
+\section{Requirements}
+
+\subsection{Measurable objectives}
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{0.7cm}LP{4.6cm}C{1.1cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Objective} & \textbf{How it is measured} & \textbf{Status} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Objective} & \textbf{How it is measured} & \textbf{Status} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+O1 & Allow a user to create an RSA 2048 key-pair. Store the private key on the client-side, encrypted with the user’s password. The public key can then be stored on the server. & TC-01, TC-11, TC-15; Fig. 2 & \textbf{Met} \\ \hr
+O2 & Sign in using a new randomly generated 32-byte challenge which is signed using RSA-PSS / SHA-256 and then verified against a stored public key. & TC-02; Fig. 3 & \textbf{Met} \\ \hr
+O3 & Prevent forgery – incorrect passwords and/or other private keys will never be accepted. & TC-03, TC-04; Fig. 4, 6 & \textbf{Met} \\ \hr
+O4 & Ignore repeated, old or altered answers (one-off 60 second expiry) & TC-05 – TC-08, TC-14; Fig. 5 & \textbf{Met} \\ \hr
+O5 & Easy to use interface with data checking. Secure system which will never display a password or private key in any circumstance. & TC-09, 10, 12, 13, 15; Fig. 7 & \textbf{Met} \\
+\end{xltabular}
+}
+
+\subsection{Scope}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}LL@{}}
+\toprule
+\textbf{In scope} & \textbf{Out of scope} \\
+\midrule
+Local Graphical User Interface (tkinter) used. Client and server simulated within a single programme. Local generation of RSA-2048 key-pairs. SQLite database to hold public keys and challenges. Group defined test users. \texttt{cryptography} library used.
+&
+Networks, communications, TLS, web and/or mobile devices, password change, user account reinstatement, hardware and smart tokens, implementation of RSA and/or SHA-256 algorithms, live data and live systems. \\
+\bottomrule
+\end{tabularx}
+}
+
+% ======================================================================
+%                     3. SECURITY AND ALGORITHM
+% ======================================================================
+\section{Security and Algorithm}
+
+\subsection{Challenge and response}
+
+In challenge response, the server issues a random challenge which the user must respond to. Only someone in possession of a secret can generate the correct response. The users secret here is their RSA private key and the response is a digital signature. As the challenge changes each time, an attacker cannot re-use information obtained from one login to aid further logins. NIST refer to this as replay resistance and it is a requirement for enhanced authentication [5].
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{2.7cm}P{4.0cm}L@{}}
+\toprule
+\textbf{Component} & \textbf{Choice in this project} & \textbf{Why} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Component} & \textbf{Choice in this project} & \textbf{Why} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Key Pair & RSA-2048 public Exponent 65537 & The advised minimum key size for RSA is 2048-bits which provides around 112-bits of security (NIST SP 800-57) [4]. Keys are produced using a cryptography library [7]. \\ \hr
+Signature scheme & RSA-PSS (RSASSA-PSS), MGF1-SHA-256 and max salt length.. & Modern probabilistic RSA signature scheme PSS provides a security proof. It is detailed in PKCS \#1 v2.2 (RFC 8017) [2], and has been endorsed by FIPS 186-5 [1]. Unlike earlier versions, PSS does not use PKCS \#1 v1.5 signature padding. \\ \hr
+Hash function & SHA-256 & For use in both the RSA-PSS signature hashing process and also to generate the public key fingerprint displayed to the user (FIPS 180-4) [3]. \\ \hr
+Challenge & 32-byte nonce from \texttt{os.urandom} + 16-byte challenge iD. & OS generated cryptographically strong random numbers. There are $2^{256}$ different values meaning that in reality duplicate challenges will never occur (TC-14) \\ \hr
+Freshness rules & Single use 60-second lifetime & Once a challenge has been issued by the server, it cannot then be reused (TC-05). Previous challenges are also rejected (TC-06). \\ \hr
+Private-key protection & PKCS\#8 PEM, \texttt{BestAvailableEncryption\allowbreak(password)} & An individual's secret key is encrypted using a password based key (RFC 5958) [6]. Therefore, a compromised key file is of no value without knowledge of the password (TC-03). \\ \hr
+Server storage & SQLite with, parameterised queries & Usernames, public keys, fingerprints and login details are recorded [8]. Parameterised SQL is used to avoid SQL injection attacks (TC-09). \\
+\end{xltabular}
+}
+
+\subsection{Security and what is secured.}
+
+\begin{itemize}[itemsep=6pt]
+  \item \textbf{Authentication.} Only users who provide a valid signature (using their private key) are permitted access (TC-02, TC-04).
+  \item \textbf{Integrity.} If a users signature is changed (or a signature relating to another challenge is used) then the authentication integrity fails (TC-07, TC-08).
+  \item \textbf{Freshness (preventing replay attacks).} Random challenges are sent to users (and are only sent once). Challenges also time-out after 60 seconds (TC-05, TC-06, TC-14).
+  \item \textbf{Secrets.} Neither passwords or private keys are sent from clients. Also no secrets are saved on servers. Consequently, if a server's database was accessed then only public keys would be exposed (TC-15).
+  \item \textbf{Other secret information.} Whilst authentication is provided by this system, neither application data nor communications are encrypted. However, in practice the protocol will be run inside a TLS environment.
+\end{itemize}
+
+\subsection{Reasons for joint signing of a challenge by both user and server.}
+
+Only the nonce is signed by clients. In addition, clients also sign the message RSA-CHALLENGE-LOGIN-v1 | server\_id | username | challenge\_id | nonce (see Diagram 3). Including the protocol type, server and username in the message that is signed stops the re-use of a signature for different protocols, servers and user accounts as these can all arbitrarily sign data. This agrees with general advice given in [2] and [10] that messages to be signed should be well-defined.
+
+% ======================================================================
+%                          4. SYSTEM DESIGN
+% ======================================================================
+\section{System Design}
+
+\subsection{Architecture}
+
+\begin{figure}[H]
+\centering
+\input{diagrams/fig1_architecture.tex}
+\figcaption{\textbf{figure 1.} Client (user) and simulated server. Information that is stored at both.}
+\end{figure}
+
+\subsection{Registration and login protocol}
+
+\begin{figure}[H]
+\centering
+\input{diagrams/fig2_protocol.tex}
+\figcaption{\textbf{figure2.} Registration process. Login process. Validation is used to prevent re-sending, old and fake information.}
+\end{figure}
+
+\subsection{Signed and database}
+
+\begin{figure}[H]
+\centering
+\input{diagrams/diagram3_signed_message.tex}
+\figcaption{\textbf{Diagram 3.} Data can be digitally signed (by the client). RSA-PSS is used to generate a 256-byte digital signature.}
+\end{figure}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}P{2.2cm}LC{2.8cm}@{}}
+\toprule
+\textbf{Table} & \textbf{Columns} & \textbf{Secrets?} \\
+\midrule
+users & username (PK), public\_key (PEM), fingerprint (SHA-256), created\_at & No \\ \hr
+challenges & challenge\_id (PK), username, nonce 32B issued\_at, used (0/1) & No \\ \hr
+login\_log & id, username, time, result SUCCESS / FAIL: reason & No \\
+\bottomrule
+\end{tabularx}
+}
+
+\subsection{Interface and I/O}
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{3.0cm}P{2.6cm}P{4.0cm}L@{}}
+\toprule
+\textbf{Action Button} & \textbf{Input} & \textbf{Output} & \textbf{Error checking} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Action Button} & \textbf{Input} & \textbf{Output} & \textbf{Error checking} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+1. Register (generate RSA keys) & Username, key password & \texttt{client\_keys/\allowbreak\_private\allowbreak.pem}; add record to \texttt{users}. Display fingerprint & Username (3-20 chars. A-Z, 0-9 and/or \_). Password (8+ chars). Is username available? Yes/No. \\ \hr
+2. Log-in (sign challenge) & Username, key password & ACCESS GRANTED / DENIED plus protocol log & If no key – prompt user to register. If wrong password and/or incorrect key – show small error message. If invalid signature – deny ACCESS. \\ \hr
+Replay last successful log-in response & (last accepted response) & ACCESS DENIED (replay) & Firstly, correct login details must be entered. \\ \hr
+Log-in using fake key & Username & ACCESS DENIED (invalid signature) & Username and validation \\
+\end{xltabular}
+}
+
+Apart from providing a user interface, the software can also observe communications utilised within the protocol. This enables the user to see all data transmitted. Importantly, the password is concealed and re-initialised for every process. (See Figure 1).
+
+% ======================================================================
+%                          5. IMPLEMENTATION
+% ======================================================================
+\section{Implementation}
+
+\subsection{Files}
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{4.6cm}L@{}}
+\toprule
+\textbf{Files} & \textbf{Function} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Files} & \textbf{Function} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{auth\_core.py} & Contains functions to check details, generate RSA public and private keys, encrypt data, digitally sign using RSA-PSS and create an AuthServer (SQLite has been used for this). Also contains example code for Week-2 console (see Appendix A). \\ \hr
+\texttt{app.py} & SecureLoginApp – provides user interface. Also includes functionality to both register and log-in (and perform an attack). Further there is a status line and protocol output (Appendix A). \\ \hr
+\texttt{test\_app.py} & Automatic test tool which performs 15 tests on actual GUI class and server. Temporary directories are used (see Section 8). \\ \hr
+\texttt{README.md} and \texttt{requirements.txt} & Details on how to install and run software. Information on package dependencies. \\ \hr
+\texttt{.gitignore} & Prevents keys and database being uploaded to GitHub. \\ \hr
+\texttt{screenshots} & Images (see Section 9). \\
+\end{xltabular}
+}
+
+\subsection{Registration (client)}
+
+\begin{snippet}
+private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+public_pem  = public_key.public_bytes(PEM, SubjectPublicKeyInfo)
+fingerprint = server.register(username, public_pem)      # server stores public key only
+private_key.private_bytes(PEM, PKCS8, BestAvailableEncryption(password.encode()))
+\end{snippet}
+
+(Note: Written to file \texttt{client\_keys/\_private.pem} – with file permission set to 0600.)
+
+\subsection{Server – generate challenge}
+
+\begin{snippet}
+challenge_id = os.urandom(16).hex()
+nonce        = os.urandom(32)                               # 256-bit random challenge
+INSERT INTO challenges VALUES (?, ?, ?, ?, 0)  -- id, username, nonce, issued_at, used=0
+\end{snippet}
+
+\subsection{Client – sign challenge}
+
+\begin{snippet}
+private_key = load_pem_private_key(pem_data, password=password.encode())  # wrong -> AuthError
+message   = b"|".join([b"RSA-CHALLENGE-LOGIN-v1", server_id, username, challenge_id, nonce])
+signature = private_key.sign(message, PSS(MGF1(SHA256()), PSS.MAX_LENGTH), SHA256())
+\end{snippet}
+
+\subsection{Server – checking response}
+
+\begin{snippet}
+if challenge unknown or username differs: DENY
+if used == 1: DENY  "already used (replay attack rejected)"
+UPDATE challenges SET used = 1            # burn it before any other check
+if now - issued_at > 60: DENY  "expired"
+public_key.verify(signature, message, PSS(...), SHA256())   # InvalidSignature -> DENY
+-> "Signature verified. Access granted."  (every result is written to login_log)
+\end{snippet}
+
+\subsection{Week-2 main prototype: auth\_core.py}
+
+Before the UI was developed a simple console example was produced and tested. Running ‘python3 auth\_core.py’ will register a new user and allow login. It will then show that both a re-login attempt and an incorrectly key-signed reply will be rejected:
+
+\begin{snippet}
+=== Week 2: RSA challenge-response core demo ===
+
+[register] alice registered, public key fingerprint bf2d:bca7:003a:5685:ffe0:206a:f0b3:3090
+[server]   challenge be3c4c6f..., nonce = f200c9b9cbb14203b51b37710063e6ba...
+[client]   RSA-PSS signature (256 bytes) = cee1bb1cb5557476f4ec3a37333564ca...
+[server]   login 1 -> True: Signature verified. Access granted.
+[attacker] replay  -> False: This challenge was already used (replay attack rejected).
+[attacker] wrong private key -> False: Login failed: invalid username or signature.
+
+[SUCCESS] Challenge-response login works and attacks are rejected.
+\end{snippet}
+
+% ======================================================================
+%                          6. SECURE PROGRAMING
+% ======================================================================
+\section{Secure programing}
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{4.4cm}L@{}}
+\toprule
+\textbf{Practice} & \textbf{How it is applied} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Practice} & \textbf{How it is applied} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Approved library & Cryptography (pyca) [7] has been used as the source for all primitives. Explicit RSA, PSS and SHA-256 coding has not occurred. \\ \hr
+No server secrets & Only public keys and database data is stored by the server. Neither a users password nor private key is revealed (TC-15). \\ \hr
+Secured private key & Encrypted using PKCS\#8 and the users password. File access is restricted to owner – 0600. \\ \hr
+Secure randomisation & Nonces and challenge IDs are made using \texttt{os.urandom}. TC-14. \\ \hr
+Anti-replay and time out & Challenge is pre-hashed. It is only valid for 60 seconds (TC-05, TC-06). \\ \hr
+Context linkage & Protocol, server, username and challenge ID are all included in the digital signature (TC-08). \\ \hr
+Validation & Username conforms to a regular expression. Passwords are of minimum length. RSA public keys are also validated – these must be 2048 bits or more (TC-09, TC-10). \\ \hr
+Avoiding SQL injection & Question marks are consistently incorporated into SQL queries. String concatenation does not occur (as in TC-09 where username injection is possible). \\ \hr
+Appropriate error responses & Predictable errors elicit an appropriate but non-sensitive response. Other errors merely state their type. Never is there a stack trace or sensitive data (TC-12, TC-13). \\ \hr
+No on-screen secrets & Passwords are hidden. These are then reset. Only non-sensitive data (nonce, signature and fingerprint) is recorded (TC-15). \\ \hr
+No embedded secrets & There are no passwords or keys within the code. The password in test\_app.py is a test one and is used in a temporary folder. \\ \hr
+Non-enumeration of users & Even without knowledge of a username, a challenge can still be produced. Thus, the server does not reveal registered usernames. \\
+\end{xltabular}
+}
+
+% ======================================================================
+%                          7. USERS' MANUAL
+% ======================================================================
+\section{Users’ manual}
+
+\subsection{Requirements}
+
+\begin{itemize}
+  \item \textbf{Python 3.9+:} tkinter and Tk 8.6 (recommended) are also required (installation details available from python.org or using Homebrew for Macs – python@3.11 and python-tk@3.11).
+  \item \texttt{cryptography} (tested with version 50.0.2)
+\end{itemize}
+
+\subsection{Installation and excution}
+
+\begin{snippet}
+pip3 install -r requirements.txt
+python3 app.py
+\end{snippet}
+
+\subsection{procedures}
+
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{Register.} Provide a username (up to 20 characters – letters, numbers and underscores allowed) and password (at least 8 characters). Press 1. Register to create RSA keys. Record the fingerprint.
+  \item \textbf{Login.} Provide your username and password. Press 2. Login to check the response to a challenge. Details of the challenge and resulting signature are shown in the protocol log.
+  \item \textbf{Attack.} Use either Replay previous login reply or Login using an imposter key to verify that both forms of attack are prevented.
+  \item Do NOT share the \texttt{client\_keys/\_private.pem} file (and its associated password). Servers public keys can however be broadly shared.
+\end{enumerate}
+
+\subsection{Executing test procedures}
+
+\begin{snippet}
+python3 test_app.py
+\end{snippet}
+
+Tests occur within a temporary directory and make no changes to your personal \texttt{client\_keys/} or \texttt{server\_data/}.
+
+% ======================================================================
+%                          8. TESTING AND RESULTS
+% ======================================================================
+\section{Testing and Results}
+
+Two approaches were used. Firstly (a) the manual testing method including GUI screen-shots (Section 9). Secondly (b) the automated ‘test\_app.py’ code which controls the actual SecureLoginApp and AuthServer. Within this code only the Yes/No pop-up window and for TC-06, the clock is modified. The table below includes each of the core test areas advised by the guideline namely; typical use, varied input, incorrect password, data integrity/alteration and non-compliant input.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{1.15cm}P{1.75cm}P{3.0cm}P{2.9cm}LC{1.0cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Category} & \textbf{Test} & \textbf{Expected} & \textbf{Actual result} & \textbf{Result} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Category} & \textbf{Test} & \textbf{Expected} & \textbf{Actual result} & \textbf{Result} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+TC-01 & Normal & User register & Private key is generated and then encrypted. Server contains a public key. & Status: OK. Encrypted Private Key: (no Private Key was stored in database)(Figure 2). & \textbf{PASS} \\ \hr
+TC-02 & Normal & Correct key/password login & Access allowed. & Signature is valid – entry permitted. (Figure 3) & \textbf{PASS} \\ \hr
+TC-03 & Wrong secret & Incorrect key/password & Key not decrypted - no signing. & Failed to decrypt Private Key… & \textbf{PASS} \\ \hr
+TC-04 & Wrong secret & Login using alternative private key – impersonating someone & Signature not accepted. & Entry not allowed. Invalid user name or signature. (Figure 6) & \textbf{PASS} \\ \hr
+TC-05 & Security & Response playback & Not accepted. & …duplicate attempt (replay attack prevented). & \textbf{PASS} \\ \hr
+TC-06 & Security & Response after 61 s & Not accepted. & Challenge is now out of date. & \textbf{PASS} \\ \hr
+TC-07 & Integrity & After byte of the signature & Not accepted. & …invalid user name or signature. & \textbf{PASS} \\ \hr
+TC-08 & Integrity & Signature for challenge A submitted for challenge B & Not accepted. & …invalid user name or signature. & \textbf{PASS} \\ \hr
+TC-09 & Invalid input & Blank, ab, a b, 21 characters, SQL text – usernames & All not accepted. No data held. & 5 errors. But one user remains in database. (Figure 7) & \textbf{PASS} \\ \hr
+TC-10 & Invalid input & Password =1234 & Not accepted. No key was generated. & …minimum 8 characters required. & \textbf{PASS} \\ \hr
+TC-11 & Invalid state & Attempt to register an already-registered username & Not accepted. Previous key was retained. & …already enrolled. No change to key file. & \textbf{PASS} \\ \hr
+TC-12 & Invalid state & Log without key & Informative response given. & No Private Key for ‘charlie’ – please register. & \textbf{PASS} \\ \hr
+TC-13 & Invalid input & Corrupted private key file & Non-critical error. System did not crash. & …incorrect password or corrupt key file. & \textbf{PASS} \\ \hr
+TC-14 & Different inputs & Submit 1000 challenges & All keys are different. Size 32 bytes. & unique = 1000 sizes = [32] & \textbf{PASS} \\ \hr
+TC-15 & Security & Displaying secrets or storing them in DB & No keys located. & 25 log entries examined and database dumped – 0 data leakage. & \textbf{PASS} \\
+\end{xltabular}
+}
+
+\subsection{Results of a test execution}
+
+\begin{snippet}
+$ python3 test_app.py
+[PASS] TC-01 Register a new user
+[PASS] TC-02 Log in with the correct key and password
+[PASS] TC-03 Wrong key password
+[PASS] TC-04 Impersonation with a different private key
+[PASS] TC-05 Replay a captured login response
+[PASS] TC-06 Answer a challenge after it expired
+[PASS] TC-07 Tampered signature (one byte flipped)
+[PASS] TC-08 Signature of challenge A sent for challenge B
+[PASS] TC-09 Invalid usernames (empty, short, space, long, SQL text)
+[PASS] TC-10 Register with a too-short password
+[PASS] TC-11 Register an existing username again
+[PASS] TC-12 Log in with no private key on the device
+[PASS] TC-13 Damaged private key file
+[PASS] TC-14 1000 challenges are unique and 32 bytes long
+[PASS] TC-15 No password or private key on screen or on the server
+Result: 15/15 tests passed
+\end{snippet}
+
+\subsection{Post-demo server and database}
+
+The SQLite database created (Section 9) was analysed using the sqlite3 programme. This database only contains a public key and a fingerprint. The column indicates that response to challenge has been wiped and the log details which attacks have been thwarted.
+
+\begin{snippet}
+$ sqlite3 server_data/users.db "SELECT username, fingerprint, substr(public_key,1,26) FROM users"
+alice|782a:453b:fac9:4c56:6b4d:b2f2:16f2:849c|-----BEGIN PUBLIC KEY-----
+$ sqlite3 server_data/users.db "SELECT username, result FROM login_log"
+alice|SUCCESS
+alice|SUCCESS
+alice|FAIL: This challenge was already used (replay attack rejected).
+alice|FAIL: Login failed: invalid username or signature.
+$ head -1 client_keys/alice_private.pem
+-----BEGIN ENCRYPTED PRIVATE KEY-----
+\end{snippet}
+
+% ======================================================================
+%                     9. SCREENSHOT AND EVIDENCE
+% ======================================================================
+\section{Screenshot and Evidence}
+
+These screenshots were captured on 24th November 2026. They are from the app.py software being used on a Mac. It includes evidence of: user registration, login, incorrect password entry, the two attacks and improper input. At the bottom of each screenshot is the protocol which provides a record of the communication.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{fig01_start.png}
+\figcaption{\textbf{PICTURE 1.}On initial entry, a username and key password (hidden) are entered. There is currently no data.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{fig02_register.png}
+\figcaption{\textbf{Figure 2.} Register During this stage, an RSA 2048 key-pair is produced. The clients private key is then encrypted and stored; meanwhile, the server only keeps the public key and its SHA-256 fingerprint (TC-01).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{fig03_login_ok.png}
+\figcaption{\textbf{Figure 3.} On successful login the server generates a 32 byte nonce which is then signed by the client using RSA-PSS/SHA-256. This 256 byte digital signature is checked by the server (TC-02).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{fig04_wrong_password.png}
+\figcaption{\textbf{Figure 4.} Incorrect key password. As the private key cannot be decrypted, no reply is returned and the user does not log in (TC-03).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{fig05_replay.png}
+\figcaption{\textbf{Figure 5} – Replay attack. An adversary resubmits a former correct reply. However, as the associated challenge has already been used, authentication is rejected (TC-05).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{fig06_forged.png}
+\figcaption{\textbf{Figure 6.} Fake key. The adversary digitally signs alice’s ‘challenge’ using their personal private key. This is then unsuccessfully validated against alice’s public key. (TC-04)}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{fig07_invalid_username.png}
+\figcaption{\textbf{Figure 7.}Incorrect data. A username of ‘a b’ is disallowed and an informative error is given. Again, nothing is generated (TC-09).}
+\end{figure}
+
+% ======================================================================
+%                   10. LIMITATIONS AND FUTURE WORK
+% ======================================================================
+\section{Limitations and Future Work}
+
+4 weeks testing took place. As such, this is not a final version so it cannot be assured that it is secure.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{0.7cm}LL@{}}
+\toprule
+\textbf{\#} & \textbf{Limitation} & \textbf{Possible improvement} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Limitation} & \textbf{Possible improvement} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+L1 & There is a single application containing both client and server. There is also no actual network, nor is there TLS support. & Run as a separate service, using HTTPS. \\ \hr
+L2 & The private key is stored on the device. Malware could then access the password. & Place the key in either the operating system key store, smartcard or FIDO2 key. \\ \hr
+L3 & Only a minimum password length is checked for the key password. & Enable password complexity enforcement and reduce the key derivation speed. \\ \hr
+L4 & Unlimited login attempts are allowed. & Imposition of rate limits and temporary account suspension is advised for multiple failed attempts. \\ \hr
+L5 & Previous and now-out-of-date challenges are stored in a database. & Keys should be removed at regular intervals. \\ \hr
+L6 & There is no key replacement or retrieval. If a key is lost then the user has to re-register using a different identity. & An administrator can also disable a key. The user can then be re-registered having verified their identity. \\ \hr
+L7 & Within education, the server provides information to the user as to why a login has been unsuccessful – for example, due to replaying, expiry or incorrectness. & Ideally a server will display a generic error notification and retain the specific cause within its log file. \\ \hr
+L8 & Apple’s in-built Python uses version 8.5 of Tk which does not display tkinter windows correctly. & Python may be installed via python.org or using Homebrew (Section 7.1). \\
+\end{xltabular}
+}
+
+% ======================================================================
+%                   11. WORK PLAN AND CONTRIBUTION
+% ======================================================================
+\section{Work Plan and Contribution}
+
+\subsection{work plan week 4}
+
+{\small
+\begin{xltabular}{\textwidth}{@{}C{1.0cm}LP{5.6cm}@{}}
+\toprule
+\textbf{Week} & \textbf{Planned work (guideline)} & \textbf{Deliverable} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Week} & \textbf{Planned work (guideline)} & \textbf{Deliverable} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+1 & Define project title, issue, aims, interface and library. & Title No. 25. Aims – Section 2. Allocation – 11.2. \\ \hr
+2 & Programme and test the central encryption/decryption functionality. & auth\_core.py console based demonstration – Section 5.6. \\ \hr
+3 & Develop the interface, validation, database and preliminary testing. & app.py – Graphical User Interface, SQLite server and exploratory testing – Section 9. \\ \hr
+4 & Conduct final testing; write a report, manual and provide source code and a demonstration. & test\_app.py (15/15), README, report and online demonstration. \\
+\end{xltabular}
+}
+
+\needspace{14\baselineskip}
+\subsection{the Individual contribution and log}
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{3.0cm}LP{1.9cm}P{2.3cm}P{2.6cm}@{}}
+\toprule
+\textbf{Member} & \textbf{Implemented features / module} & \textbf{Tests} & \textbf{Documentation} & \textbf{Presentation role} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Member} & \textbf{Implemented features / module} & \textbf{Tests} & \textbf{Documentation} & \textbf{Presentation role} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\textbf{Nourullah Almohamad} – Core Cryptographer & RSA 2048 key, PKCS\#8 key encryption with password, RSA-PSS (signature and checking), and key ‘fingerprinting’ (crypto functions in auth\_core.py). Week-2 Console Demonstration. & TC-01, 03, 07 & Sections 3, 5.2, 5.4 & Description of RSA-PSS and SHA-256 along with key security. \\ \hr
+\textbf{Abdurrahman Nahseni} – Security Architect & Challenge and response: nonce and unique challenge id. Signed message. One off use. Message expires after 60 seconds. AuthServer and SQLite database structures. & TC-05, 06, 08, 14 & Sections 4.2–4.3, 5.3, 5.5, 6, 10 & Protocol description and reasons why replay is not possible. \\ \hr
+\textbf{Osama Almousa} – UI/UX Developer & tkinter Graphical User Interface (app.py) comprising; form, password hiding, status bar, protocol display. Attack functionality. Data entry checks and associated error reporting. & TC-09, 10, 12 & Sections 4.4, 7, 9 & Live demo (standard scenario). \\ \hr
+\textbf{Vael Aşkar} – QA \& Documentation Lead & Test application (test\_app.py), test data, README and final report. & TC-02, 04, 11, 13, 15; test run & Sections 1–2, 8, README & Test outcomes and attack related demonstrations. \\
+\end{xltabular}
+}
+
+\textit{Each member should also analyse the source code and understand the system as stated within the guidelines.}
+
+\subsection{Evidence of development}
+
+Our group has a GitHub account to which our source code is uploaded. This shows how each file has been amended. Further evidence for the latter stages of the project includes the console output (Section 5.6), the auto-test results (Section 8.1), database analysis (Section 8.2) and screen-shots (Section 9).
+
+% ======================================================================
+%                          12. AI TOOLS
+% ======================================================================
+\section{AI Tools}
+
+In line with the course's integrity policy, we disclose that AI tools were used solely for research and guidance throughout this project. Specifically, they were consulted to support our background research on cryptographic protocols, algorithm choices, and relevant technical concepts. All design decisions, source code implementation, testing, and report writing were completed by the group, and each member thoroughly understands the section they are responsible for (Section 11.2) in order to present it in the system demonstration.
+
+% ======================================================================
+%                          13. REFERENCES
+% ======================================================================
+\section{References}
+
+\begin{enumerate}[label={[\arabic*]}, leftmargin=2.6em, labelsep=0.6em, itemsep=4pt]
+  \item NIST, FIPS 186-5: Digital Signature Standard (DSS), 2023.
+  \item K. Moriarty et al., RFC 8017: PKCS \#1: RSA Cryptography Specifications Version 2.2 (RSASSA-PSS), IETF, 2016.
+  \item NIST, FIPS 180-4: Secure Hash Standard (SHS), 2015.
+  \item NIST, SP 800-57 Part 1 Rev. 5: Recommendation for Key Management, 2020.
+  \item NIST, SP 800-63B: Digital Identity Guidelines – Authentication and Lifecycle Management, 2017 (updated 2020).
+  \item S. Turner, RFC 5958: Asymmetric Key Packages (PKCS \#8), IETF, 2010.
+  \item Python Cryptographic Authority, cryptography documentation, \url{https://cryptography.io/}
+  \item Python Software Foundation, sqlite3 – DB-API 2.0 interface for SQLite databases, \url{https://docs.python.org/3/library/sqlite3.html}
+  \item Python Software Foundation, tkinter – Python interface to Tcl/Tk, \url{https://docs.python.org/3/library/tkinter.html}
+  \item W. Stallings, Cryptography and Network Security: Principles and Practice, 8th ed., Pearson, 2020.
+  \item Course document: Software Security Cryptography Project Guideline.
+\end{enumerate}
+
+% ======================================================================
+%                          APPENDICES
+% ======================================================================
+\clearpage
+\appendix
+\titleformat{\section}{\color{headingblue}\Large\bfseries}{Appendix \thesection\ –}{0.33em}{}
+
+\section{Source Code}
+
+Below is the full source code (with line numbers indicated for reference). The files test\_app.py, README.md and requirements.txt can also be found in the source-code folder. Comments are shown in green.
+
+\subsection{auth\_core.py}
+
+% The listing is printed in three parts only so that the SQL schema
+% (a triple-quoted string, lines 125-142) is not coloured like a comment.
+\begingroup
+\setlength{\parskip}{0pt}
+\lstinputlisting[style=source, firstline=1, lastline=124, frame=t, aboveskip=6pt, belowskip=0pt]{../auth_core.py}%
+\nointerlineskip
+\lstinputlisting[style=sourcesql, firstline=125, lastline=142, firstnumber=125, aboveskip=0pt, belowskip=0pt]{../auth_core.py}%
+\nointerlineskip
+\lstinputlisting[style=source, firstline=143, lastline=244, firstnumber=143, frame=b, aboveskip=0pt, belowskip=6pt]{../auth_core.py}
+\endgroup
+
+\clearpage
+\subsection{app.py}
+
+\lstinputlisting[style=source, frame=tb]{../app.py}
+
+% ======================================================================
+\clearpage
+\section{Checklist}
+
+Linking the guideline requirements (section 5), submission (section 8) and marking criteria to this submission.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}P{6.4cm}LC{1.3cm}@{}}
+\toprule
+\textbf{Guideline requirement} & \textbf{Where it is satisfied} & \textbf{Status} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Guideline requirement} & \textbf{Where it is satisfied} & \textbf{Status} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Team size: 3-4 & Front Page 11.2 4 people & \tick \\ \hr
+Title and issue & Cover 1 & \tick \\ \hr
+Main and secondary security techniques & RSA challenge and response. SHA-256 is compatible (ref 25) & \tick \\ \hr
+Console/PC/local UI & tkinter application interface (Figs.1-7) & \tick \\ \hr
+Validating user input and providing feedback & 4.4, 6; TC-09, 10, 12, 13 & \tick \\ \hr
+No passwords, keys, etc displayed & TC-15; 6 & \tick \\ \hr
+\textgreater{} = 5 test cases (including both incorrect and security tests) & Section 8. 15 test cases – non-functional (TC-09, 10, 13); functional (TC-04-08, 14, 15). & \tick \\ \hr
+Incorrect key and integrity/alteration testing & TC-03, 04, 07, 08; Figs. 4, 6. & \tick \\ \hr
+User manual, code and screen shots & Section 7, Appendix A, 9. & \tick \\ \hr
+Flow chart, system architecture and UI mock up and I/O & Section 4 (Diagrams 1-3, Input/Output Table) & \tick \\ \hr
+Use of standard libraries only – no self-developed cryptography & \texttt{Cryptography (pyca), sqlite3} & \tick \\ \hr
+Description of data security (confidentiality, integrity and authentication) & Section 3.2 & \tick \\ \hr
+Note that this is not intended for production. Limitations acknowledged. & Section 10 & \tick \\ \hr
+Installation, packages and running information – README file & README.md, 7 & \tick \\ \hr
+Contribution tracking & Section 11.2 & \tick \\ \hr
+Statement of use of AI and citations. & Section 12, 13 & \tick \\ \hr
+Video or live demonstration (correct and incorrect, plus altered scenarios) & Group produced. Section 9 provides a tutorial. & \textbf{Group} \\ \hr
+Commit history and/or evidence of development for each team member. & Section 11.3 GitHub source code. & \textbf{Group} \\
+\end{xltabular}
+}
+
+\end{document}

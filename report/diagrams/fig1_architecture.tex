@@ -1,0 +1,74 @@
+% figure 1 -- Client (user) and simulated server, and what is stored at each.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=2.2mm,width=1.6mm]},
+  comp/.style={
+    rectangle split, rectangle split parts=2, draw, line width=0.6pt,
+    text width=#1, align=center, inner xsep=5pt, inner ysep=4pt},
+  msg/.style={->, line width=0.55pt},
+  lbl/.style={above, font=\footnotesize, inner sep=2pt},
+  store/.style={dashed, line width=0.5pt},
+  file/.style={
+    draw, line width=0.6pt, align=center, inner xsep=12pt, inner ysep=6pt,
+    path picture={
+      \draw[line width=0.6pt]
+        ([xshift=-1.8mm]path picture bounding box.north east)
+        -- ++(0,-1.8mm) -- ++(1.8mm,0);
+      \fill[white]
+        ([xshift=-1.8mm]path picture bounding box.north east)
+        -- (path picture bounding box.north east)
+        -- ++(0,-1.8mm) -- cycle;}},
+  db/.style={
+    cylinder, shape border rotate=90, aspect=0.22, draw, line width=0.6pt,
+    align=center, minimum width=3.9cm, inner ysep=3pt}
+]
+
+% ---------------------------------------------------------------- components
+\node[comp=2.35cm] (user)
+  {\textbf{User}
+   \nodepart{two}
+   types username\\ and key password};
+
+\node[comp=4.15cm, right=0.6cm of user] (client)
+  {\textbf{Client} (user device)
+   \nodepart{two}
+   \texttt{app.py} -- tkinter GUI\\[1pt]
+   input validation\\[1pt]
+   \texttt{auth\_core.py} client side:\\[1pt]
+   RSA-2048 key generation\\[1pt]
+   unlock key (password)\\[1pt]
+   RSA-PSS / SHA-256 signing};
+
+\node[comp=4.15cm, right=3.3cm of client] (server)
+  {\textbf{Server} (\texttt{AuthServer})
+   \nodepart{two}
+   \texttt{auth\_core.AuthServer}\\[1pt]
+   stores public keys only\\[1pt]
+   issues 32-byte nonce\\[1pt]
+   single use, 60\,s expiry\\[1pt]
+   verifies RSA-PSS signature\\[1pt]
+   login log};
+
+% ---------------------------------------------------------------- messages
+\draw[msg] (user.east) -- (client.west |- user.east);
+
+\draw[msg] ([yshift=6.5mm]client.east)  -- node[lbl] {public key / signature}
+           ([yshift=6.5mm]server.west);
+\draw[msg] ([yshift=-1.5mm]server.west) -- node[lbl] {challenge (nonce)}
+           ([yshift=-1.5mm]client.east);
+\draw[msg] ([yshift=-9.5mm]server.west) -- node[lbl] {granted / denied}
+           ([yshift=-9.5mm]client.east);
+
+% ---------------------------------------------------------------- storage
+\node[file, below=0.9cm of client] (keyfile)
+  {\texttt{client\_keys/<user>\_private.pem}\\[1pt]
+   (PKCS\#8, encrypted)};
+
+\node[db, below=0.75cm of server] (users)
+  {\texttt{server\_data/users.db}\\[1pt]
+   (SQLite)};
+
+\draw[store] (client.south) -- (keyfile.north);
+\draw[store] (server.south) -- (users.top);
+
+\end{tikzpicture}

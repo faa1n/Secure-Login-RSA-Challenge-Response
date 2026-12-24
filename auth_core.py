@@ -62,7 +62,7 @@ def generate_key_pair():
 
 
 def private_key_to_pem(private_key, password):
-    """Serialise the private key as PKCS#8 PEM, encrypted with the user's password."""
+    """Serialise the private key as PKCS#8 PEM  , encrypted with the user's password."""
     return private_key.private_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PrivateFormat.PKCS8,
@@ -73,6 +73,7 @@ def public_key_to_pem(public_key):
     return public_key.public_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PublicFormat.SubjectPublicKeyInfo)
+
 
 
 def load_private_key(pem_data, password):
@@ -98,10 +99,14 @@ def build_signed_message(server_id, username, challenge_id, nonce):
     return b"|".join([PROTOCOL_LABEL, server_id.encode(), username.encode(),
                       challenge_id.encode(), nonce])
 
+# LOGIN_V1|server_123|ahmad|challenge_456|random_bytes
 
 def sign_challenge(private_key, message):
     """Client response: RSA-PSS signature over SHA-256 of the message."""
     return private_key.sign(message, PSS_PADDING, hashes.SHA256())
+
+
+
 
 
 # --------------------------------------------------------------- the server
