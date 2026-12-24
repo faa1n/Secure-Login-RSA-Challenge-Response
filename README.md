@@ -1,4 +1,4 @@
-# Secure Login with RSA Challenge-Response
+# Secure Login with RSA Challenge Response
 
 Software Security Cryptography course project – approved title **No. 25, Secure Login with RSA
 Challenge Response** (topic: Public Key and Hashing).
